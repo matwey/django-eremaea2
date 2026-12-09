@@ -8,6 +8,7 @@ from django.utils.http import http_date
 from django_filters import rest_framework as filters
 from eremaea import models, serializers
 from rest_framework import status, viewsets
+from rest_framework.exceptions import NotFound
 from rest_framework.decorators import action, parser_classes
 from rest_framework.pagination import Cursor, CursorPagination, _positive_int
 from rest_framework.parsers import FileUploadParser

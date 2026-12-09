@@ -314,6 +314,12 @@ class SnapshotTestBase(TestCase):
 		response = self.client.get(url)
 		self.assertEqual(response.status_code, status.HTTP_200_OK)
 
+	def test_snapshot_list_invalid_cursor(self):
+		url = reverse('snapshot-list', kwargs = {'collection': self.collection.name})
+		for cursor in ['garbage', 'a.b.c', '1.-1.0', '.0.x']:
+			response = self.client.get(url, {'page_size': 1, 'cursor': cursor})
+			self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
 	def test_snapshot_filter_by_retention_policy(self):
 		file = ContentFile(b'123')
 		file.name = 'file.jpg'
