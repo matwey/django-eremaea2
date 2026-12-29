@@ -1,5 +1,6 @@
 from collections import namedtuple
-from urllib.parse import urlparse
+from urllib.parse import unquote_to_bytes, urlparse
+import base64
 import os.path
 import mimetypes
 import requests
@@ -27,6 +28,23 @@ class LocalFileStream(Stream):
 			(mimetype, _encoding) = mimetypes.guess_type(self._url)
 			name = os.path.basename(self._url)
 			return File(name, mimetype, f.read())
+
+class DataFileStream(Stream):
+	def __init__(self, url):
+		super().__init__(url)
+		header, separator, payload = urlparse(url).path.partition(",")
+		if not separator or not header.lower().endswith(";base64"):
+			raise ValueError("Expected a base64-encoded data URL")
+
+		mimetype = header.rsplit(";", 1)[0]
+		if not mimetype or mimetype.startswith(";"):
+			mimetype = "text/plain" + mimetype
+		name = "data" + (mimetypes.guess_extension(mimetype.partition(";")[0]) or "")
+		content = base64.b64decode(unquote_to_bytes(payload), validate=True)
+		self._file = File(name, mimetype, content)
+
+	def __next__(self):
+		return self._file
 
 class HTTPFileStream(Stream):
 	def __init__(self, url):
@@ -57,6 +75,7 @@ class HTTPFileStream(Stream):
 def create_stream(url):
 	streams = {
 		'': LocalFileStream,
+		'data': DataFileStream,
 		'http': HTTPFileStream,
 		'https': HTTPFileStream,
 	}
